@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+PROJECT_DIR_ESCAPED=$("$PROJECT_DIR/.venv/bin/python" -c "import html,sys; print(html.escape(sys.argv[1], quote=False))" "$PROJECT_DIR")
 PLIST_NAME="com.user.reddit-obsidian-inbox.plist"
 PLIST_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="$PLIST_DIR/$PLIST_NAME"
@@ -60,7 +61,7 @@ cat > "$PLIST_PATH" <<EOF
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>$PROJECT_DIR/scripts/run_reddit_inbox.sh</string>
+        <string>$PROJECT_DIR_ESCAPED/scripts/run_reddit_inbox.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>
@@ -70,9 +71,9 @@ cat > "$PLIST_PATH" <<EOF
         <integer>$MIN</integer>
     </dict>
     <key>StandardOutPath</key>
-    <string>$PROJECT_DIR/logs/reddit_inbox.log</string>
+    <string>$PROJECT_DIR_ESCAPED/logs/reddit_inbox.log</string>
     <key>StandardErrorPath</key>
-    <string>$PROJECT_DIR/logs/reddit_inbox_error.log</string>
+    <string>$PROJECT_DIR_ESCAPED/logs/reddit_inbox_error.log</string>
 </dict>
 </plist>
 EOF

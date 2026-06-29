@@ -9,7 +9,6 @@ from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
-from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from inbox_writer import InboxWriter
@@ -92,7 +91,7 @@ def main():
                 else:
                     posts = []
                 break
-            except (PlaywrightTimeoutError, PlaywrightError, ConnectionError) as e:
+            except (PlaywrightTimeoutError, ConnectionError, OSError) as e:
                 last_error = e
                 print(f"⚠️ 抓取失败（第 {attempt + 1} 次）：{e}", file=sys.stderr)
                 if attempt == 0:

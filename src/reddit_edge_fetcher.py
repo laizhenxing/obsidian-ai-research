@@ -5,7 +5,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import List
-from urllib.parse import quote_plus
+from urllib.parse import quote, quote_plus
 
 from playwright.sync_api import sync_playwright
 
@@ -44,6 +44,7 @@ class RedditEdgeFetcher:
                 dirs_exist_ok=True,
             )
         except Exception as exc:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
             raise RuntimeError(
                 f"复制 Edge profile 失败: {exc}\n"
                 "请确保 Edge 已完全关闭，或临时关闭 Edge 后重试。"
@@ -110,7 +111,7 @@ class RedditEdgeFetcher:
             per_sub = max(1, limit // max(len(subs), 1))
             for sub in subs:
                 page = self._get_page()
-                encoded_sub = quote_plus(sub)
+                encoded_sub = quote(sub, safe="")
                 url = f"https://www.reddit.com/r/{encoded_sub}/{sort}/"
                 if sort in ("top", "controversial"):
                     url = f"https://www.reddit.com/r/{encoded_sub}/{sort}/?t={time_filter}"
