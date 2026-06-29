@@ -9,7 +9,7 @@ PLIST_PATH="$HOME/Library/LaunchAgents/$PLIST_NAME"
 if [ $# -ge 1 ]; then
     SCHEDULE_TIME="$1"
 else
-    SCHEDULE_TIME=$(.venv/bin/python -c "import yaml; print(yaml.safe_load(open('config.yaml')).get('schedule', {}).get('time', '09:00'))" 2>/dev/null || echo '09:00')
+    SCHEDULE_TIME=$("$PROJECT_DIR/.venv/bin/python" -c "import yaml; print(yaml.safe_load(open('$PROJECT_DIR/config.yaml')).get('schedule', {}).get('time', '09:00'))" 2>/dev/null || echo '09:00')
 fi
 
 if [[ ! "$SCHEDULE_TIME" =~ ^([0-9]{2}):([0-9]{2})$ ]]; then
