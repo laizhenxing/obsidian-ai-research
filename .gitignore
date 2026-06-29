@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+vault/Research/*.md
+!vault/Research/.gitkeep
+vault/Inbox/*.md
+!vault/Inbox/.gitkeep

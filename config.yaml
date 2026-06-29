@@ -1,0 +1,36 @@
+# Obsidian + Kimi 自动化研究配置
+
+# 默认研究主题（可被命令行覆盖）
+default_topic: "AI note-taking tools"
+
+# 目标 subreddits（逗号分隔，命令行可覆盖）
+subreddits:
+  - ObsidianMD
+  - productivity
+  - machinelearning
+  - startups
+
+# 每个 subreddit 抓取的帖子数量
+post_limit: 15
+
+# 搜索时间范围：hour, day, week, month, year, all
+time_filter: week
+
+# 是否按热度排序
+sort: hot
+
+# Kimi 模型配置
+kimi:
+  base_url: "https://api.moonshot.cn/v1"
+  model: "kimi-k2-thinking"  # 或 moonshot-v1-auto
+  temperature: 0.5
+  max_tokens: 8192
+
+# Obsidian Vault 路径
+vault_path: "./vault"
+
+# 输出目录（相对于 vault_path）
+output_dir: "Research"
+
+# 笔记模板路径（相对于 vault_path）
+template_path: "Templates/AI Research Template.md"
