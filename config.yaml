@@ -1,4 +1,4 @@
-# Obsidian + Kimi 自动化研究配置
+# Obsidian + Kimi 自动化研究配置（兼容原有研究流程）
 
 # 默认研究主题（可被命令行覆盖）
 default_topic: "AI note-taking tools"
@@ -34,3 +34,34 @@ output_dir: "Research"
 
 # 笔记模板路径（相对于 vault_path）
 template_path: "Templates/AI Research Template.md"
+
+# ============================================================
+# Reddit → Obsidian Inbox 新增配置
+# ============================================================
+
+# 数据源：home | subreddits | search
+source: "home"
+
+# 搜索关键词（source=search 时生效）
+search_query: "AI note taking"
+
+# Edge 浏览器配置
+edge_executable_path: "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+edge_profile_path: "~/Library/Application Support/Microsoft Edge/Default"
+
+# Inbox 输出目标 Vault（系统主库）
+inbox_vault_path: "/Volumes/Data/Files/obs_storehouse"
+
+# Inbox 输出路径（相对于 inbox_vault_path）
+inbox_path: "Inbox/Reddit Inbox.md"
+
+# 本地缓存路径
+#cache_path: "./data/reddit_cache.json"
+
+# 是否启用 AI 总结
+enable_ai_summary: true
+
+# 定时调度
+schedule:
+  enabled: true
+  time: "09:00"

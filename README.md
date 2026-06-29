@@ -111,3 +111,38 @@ REDDIT_CLIENT_SECRET=your-app-secret
 - Python 3.10+
 - `openai`, `praw`, `pyyaml`, `python-dotenv`, `requests`
 - Obsidian（桌面端）
+
+## Reddit → Obsidian Inbox（新）
+
+把 Reddit 首页/指定社区/搜索结果的帖子自动沉淀到 Obsidian 的 `Inbox/Reddit Inbox.md`，并自动去重、增量更新。
+
+### 运行一次
+
+```bash
+# 抓取 Reddit 首页
+./scripts/run_reddit_inbox.sh home
+
+# 抓取指定社区
+./scripts/run_reddit_inbox.sh subreddits
+
+# 抓取搜索结果
+./scripts/run_reddit_inbox.sh search
+```
+
+### 安装每日定时任务
+
+```bash
+./scripts/install_launchd.sh 09:00
+```
+
+卸载：
+
+```bash
+./scripts/uninstall_launchd.sh
+```
+
+### 配置
+
+在 `config.yaml` 中修改 `source`、`subreddits`、`search_query`、`inbox_path`、`schedule` 等项。
+
+> 注意：首次运行前请确保 Edge 已登录 Reddit；脚本会复制 Edge 的 `Default` profile 来复用登录态。
