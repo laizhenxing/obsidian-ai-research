@@ -5,8 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 cd "$PROJECT_DIR"
 
-if [ -d ".venv" ]; then
-    source .venv/bin/activate
+PYTHON_BIN="python3"
+if [ -x ".venv/bin/python" ]; then
+    PYTHON_BIN=".venv/bin/python"
 fi
 
 SOURCE_FLAG=""
@@ -14,4 +15,4 @@ if [ -n "${1:-}" ]; then
     SOURCE_FLAG="--source $1"
 fi
 
-python src/main_inbox.py --now $SOURCE_FLAG
+$PYTHON_BIN src/main_inbox.py --now $SOURCE_FLAG

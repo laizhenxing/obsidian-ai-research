@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -25,13 +26,28 @@ def main():
     parser.add_argument("--config", "-c", default="config.yaml", help="配置文件路径")
     parser.add_argument("--source", choices=["home", "subreddits", "search"], help="数据源")
     parser.add_argument("--now", action="store_true", help="立即运行一次")
-    parser.add_argument("--headless", action="store_true", default=True, help="是否无头模式")
+    parser.add_argument(
+        "--headless",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="是否无头模式（默认启用，--no-headless 可禁用）",
+    )
     args = parser.parse_args()
 
     config_path = Path(args.config)
     if not config_path.is_absolute():
         config_path = Path(__file__).parent.parent / config_path
-    config = load_config(str(config_path))
+    try:
+        config = load_config(str(config_path))
+    except FileNotFoundError:
+        print(f"❌ 配置文件不存在：{config_path}", file=sys.stderr)
+        sys.exit(1)
+    except yaml.YAMLError as e:
+        print(f"❌ 配置文件格式错误：{config_path}\n{e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"❌ 读取配置文件失败：{config_path}\n{e}", file=sys.stderr)
+        sys.exit(1)
 
     source = args.source or config.get("source", "home")
     print(f"🎯 数据源：{source}")
