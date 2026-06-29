@@ -1,0 +1,113 @@
+"""Reddit → Obsidian Inbox 流程入口。"""
+
+import argparse
+import os
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+from dotenv import load_dotenv
+
+from inbox_writer import InboxWriter
+from kimi_analyzer import KimiAnalyzer
+from post_cache import PostCache
+from reddit_edge_fetcher import RedditEdgeFetcher
+
+
+def load_config(path: str) -> dict:
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def main():
+    load_dotenv()
+    parser = argparse.ArgumentParser(description="Reddit → Obsidian Inbox")
+    parser.add_argument("--config", "-c", default="config.yaml", help="配置文件路径")
+    parser.add_argument("--source", choices=["home", "subreddits", "search"], help="数据源")
+    parser.add_argument("--now", action="store_true", help="立即运行一次")
+    parser.add_argument("--headless", action="store_true", default=True, help="是否无头模式")
+    args = parser.parse_args()
+
+    config_path = Path(args.config)
+    if not config_path.is_absolute():
+        config_path = Path(__file__).parent.parent / config_path
+    config = load_config(str(config_path))
+
+    source = args.source or config.get("source", "home")
+    print(f"🎯 数据源：{source}")
+
+    fetcher = RedditEdgeFetcher(
+        edge_exe=config.get("edge_executable_path", ""),
+        profile_path=config.get("edge_profile_path", ""),
+    )
+
+    limit = config.get("post_limit", 20)
+    sort = config.get("sort", "best")
+    time_filter = config.get("time_filter", "day")
+
+    try:
+        if source == "home":
+            posts = fetcher.fetch_home(limit=limit, sort=sort, time_filter=time_filter, headless=args.headless)
+        elif source == "subreddits":
+            posts = fetcher.fetch_subreddits(
+                subs=config.get("subreddits", []),
+                limit=limit,
+                sort=sort,
+                time_filter=time_filter,
+                headless=args.headless,
+            )
+        elif source == "search":
+            posts = fetcher.search_reddit(
+                query=config.get("search_query", ""),
+                limit=limit,
+                sort=sort,
+                time_filter=time_filter,
+                headless=args.headless,
+            )
+        else:
+            posts = []
+    finally:
+        fetcher.close()
+
+    print(f"📥 本次抓取 {len(posts)} 条帖子")
+
+    cache_path = config.get("cache_path", "./data/reddit_cache.json")
+    if not Path(cache_path).is_absolute():
+        cache_path = Path(__file__).parent.parent / cache_path
+    cache = PostCache(str(cache_path))
+    new_posts, updated_posts = cache.merge(posts)
+    cache.save()
+    print(f"🆕 新增 {len(new_posts)} 条，更新 {len(updated_posts)} 条")
+
+    analysis = {}
+    if config.get("enable_ai_summary", True) and (new_posts or updated_posts):
+        kimi_cfg = config.get("kimi", {})
+        analyzer = KimiAnalyzer(
+            api_key=os.getenv("KIMI_API_KEY", ""),
+            base_url=kimi_cfg.get("base_url", "https://api.moonshot.cn/v1"),
+            model=kimi_cfg.get("model", "kimi-k2-thinking"),
+        )
+        print("🧠 调用 Kimi 生成总结...")
+        posts_to_analyze = (new_posts + updated_posts)[:30]
+        analysis = analyzer.analyze(
+            topic="Reddit Daily Inbox",
+            keywords=[],
+            posts=posts_to_analyze,
+            temperature=kimi_cfg.get("temperature", 0.5),
+            max_tokens=kimi_cfg.get("max_tokens", 8192),
+        )
+
+    vault_path = config.get("inbox_vault_path") or config.get("vault_path", "./vault")
+    if not Path(vault_path).is_absolute():
+        vault_path = Path(__file__).parent.parent / vault_path
+    writer = InboxWriter(
+        vault_path=str(vault_path),
+        inbox_path=config.get("inbox_path", "Inbox/Reddit Inbox.md"),
+    )
+    run_at = datetime.now().isoformat(timespec="minutes")
+    output_path = writer.render(cache.get_all(), analysis, run_at)
+    print(f"✅ 笔记已更新：{output_path}")
+
+
+if __name__ == "__main__":
+    main()
