@@ -4,7 +4,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 PLIST_NAME="com.user.reddit-obsidian-inbox.plist"
-PLIST_PATH="$HOME/Library/LaunchAgents/$PLIST_NAME"
+PLIST_DIR="$HOME/Library/LaunchAgents"
+PLIST_PATH="$PLIST_DIR/$PLIST_NAME"
+
+SCHEDULE_ENABLED=$("$PROJECT_DIR/.venv/bin/python" -c "import yaml; print(yaml.safe_load(open('$PROJECT_DIR/config.yaml')).get('schedule', {}).get('enabled', True))" 2>/dev/null || echo 'True')
+
+if [ "$SCHEDULE_ENABLED" = "False" ] || [ "$SCHEDULE_ENABLED" = "false" ]; then
+    echo "ℹ️ schedule.enabled 为 false，跳过 launchd 安装。"
+    exit 0
+fi
 
 DRY_RUN=false
 SCHEDULE_TIME=""
@@ -39,6 +47,7 @@ if [ "$HOUR" -gt 23 ] || [ "$MIN" -gt 59 ]; then
     exit 1
 fi
 
+mkdir -p "$PLIST_DIR"
 mkdir -p "$PROJECT_DIR/logs"
 
 cat > "$PLIST_PATH" <<EOF

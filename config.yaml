@@ -42,6 +42,11 @@ template_path: "Templates/AI Research Template.md"
 # 数据源：home | subreddits | search
 source: "home"
 
+# Inbox 专用抓取参数（未设置时回退到上方 post_limit/sort/time_filter）
+inbox_post_limit: 20
+inbox_sort: "best"
+inbox_time_filter: "day"
+
 # 搜索关键词（source=search 时生效）
 search_query: "AI note taking"
 

@@ -18,7 +18,8 @@ class PostCache:
                 with open(self.path, "r", encoding="utf-8") as f:
                     self._data = json.load(f)
             except json.JSONDecodeError:
-                backup = self.path.with_suffix(".json.bak")
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                backup = self.path.with_suffix(f".json.bak.{timestamp}")
                 self.path.rename(backup)
                 self._data = {}
         else:

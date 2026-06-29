@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -57,35 +58,58 @@ def main():
         profile_path=config.get("edge_profile_path", ""),
     )
 
-    limit = config.get("post_limit", 20)
-    sort = config.get("sort", "best")
-    time_filter = config.get("time_filter", "day")
+    limit = config.get("inbox_post_limit") or config.get("post_limit", 20)
+    sort = config.get("inbox_sort") or config.get("sort", "best")
+    time_filter = config.get("inbox_time_filter") or config.get("time_filter", "day")
 
+    posts = []
+    last_error = None
     try:
-        if source == "home":
-            posts = fetcher.fetch_home(limit=limit, sort=sort, time_filter=time_filter, headless=args.headless)
-        elif source == "subreddits":
-            posts = fetcher.fetch_subreddits(
-                subs=config.get("subreddits", []),
-                limit=limit,
-                sort=sort,
-                time_filter=time_filter,
-                headless=args.headless,
-            )
-        elif source == "search":
-            posts = fetcher.search_reddit(
-                query=config.get("search_query", ""),
-                limit=limit,
-                sort=sort,
-                time_filter=time_filter,
-                headless=args.headless,
-            )
-        else:
-            posts = []
+        for attempt in range(2):
+            try:
+                if source == "home":
+                    posts = fetcher.fetch_home(
+                        limit=limit, sort=sort, time_filter=time_filter, headless=args.headless
+                    )
+                elif source == "subreddits":
+                    posts = fetcher.fetch_subreddits(
+                        subs=config.get("subreddits", []),
+                        limit=limit,
+                        sort=sort,
+                        time_filter=time_filter,
+                        headless=args.headless,
+                    )
+                elif source == "search":
+                    posts = fetcher.search_reddit(
+                        query=config.get("search_query", ""),
+                        limit=limit,
+                        sort=sort,
+                        time_filter=time_filter,
+                        headless=args.headless,
+                    )
+                else:
+                    posts = []
+                break
+            except Exception as e:
+                last_error = e
+                print(f"⚠️ 抓取失败（第 {attempt + 1} 次）：{e}", file=sys.stderr)
+                if attempt == 0:
+                    time.sleep(1)
     finally:
         fetcher.close()
 
+    if last_error is not None:
+        print(f"❌ 抓取最终失败：{last_error}", file=sys.stderr)
+        return
+
     print(f"📥 本次抓取 {len(posts)} 条帖子")
+
+    if len(posts) == 0:
+        print("ℹ️ 本次未抓取到帖子，跳过缓存更新与笔记渲染。")
+        return
+
+    for post in posts:
+        post["source"] = source
 
     cache_path = config.get("cache_path", "./data/reddit_cache.json")
     if not Path(cache_path).is_absolute():
@@ -105,13 +129,17 @@ def main():
         )
         print("🧠 调用 Kimi 生成总结...")
         posts_to_analyze = (new_posts + updated_posts)[:30]
-        analysis = analyzer.analyze(
-            topic="Reddit Daily Inbox",
-            keywords=[],
-            posts=posts_to_analyze,
-            temperature=kimi_cfg.get("temperature", 0.5),
-            max_tokens=kimi_cfg.get("max_tokens", 8192),
-        )
+        try:
+            analysis = analyzer.analyze(
+                topic="Reddit Daily Inbox",
+                keywords=[],
+                posts=posts_to_analyze,
+                temperature=kimi_cfg.get("temperature", 0.5),
+                max_tokens=kimi_cfg.get("max_tokens", 8192),
+            )
+        except Exception as e:
+            print(f"⚠️ Kimi 调用失败：{e}", file=sys.stderr)
+            analysis = {}
 
     vault_path = config.get("inbox_vault_path") or config.get("vault_path", "./vault")
     if not Path(vault_path).is_absolute():
