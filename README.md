@@ -92,7 +92,7 @@ python src/main.py --topic "AI note-taking" --keywords "obsidian,automation,kimi
 
 - `subreddits`：关注哪些社区。
 - `post_limit`：每个社区抓多少帖子。
-- `analysis_model`：Kimi 模型名。
+- `kimi.model`：Kimi 模型名。
 - `vault_path`：Obsidian Vault 路径。
 
 ## 关于 Reddit 抓取

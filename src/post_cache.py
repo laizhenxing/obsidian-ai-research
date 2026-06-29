@@ -55,8 +55,8 @@ class PostCache:
                     if existing.get(field) != post.get(field):
                         existing[field] = post.get(field)
                         changed = True
-                existing["last_updated_at"] = now
                 if changed:
+                    existing["last_updated_at"] = now
                     updated_posts.append(existing)
             else:
                 cached = dict(post)
