@@ -5,6 +5,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import List
+from urllib.parse import quote_plus
 
 from playwright.sync_api import sync_playwright
 
@@ -25,6 +26,7 @@ class RedditEdgeFetcher:
         self.user_agent = user_agent
         self._playwright = None
         self._context = None
+        self._profile_dir = None
 
     def _copy_profile(self) -> Path:
         tmp_dir = Path(tempfile.mkdtemp(prefix="reddit_edge_"))
@@ -49,10 +51,12 @@ class RedditEdgeFetcher:
         return tmp_dir
 
     def _launch(self, headless: bool = True) -> None:
+        if self._context or self._playwright or self._profile_dir:
+            self.close()
         self._playwright = sync_playwright().start()
-        profile_dir = self._copy_profile()
+        self._profile_dir = self._copy_profile()
         self._context = self._playwright.chromium.launch_persistent_context(
-            user_data_dir=str(profile_dir),
+            user_data_dir=str(self._profile_dir),
             executable_path=self.edge_exe,
             headless=headless,
             args=[
@@ -74,20 +78,23 @@ class RedditEdgeFetcher:
         headless: bool = True,
     ) -> List[dict]:
         self._launch(headless=headless)
-        page = self._get_page()
+        try:
+            page = self._get_page()
 
-        if sort == "best":
-            url = "https://www.reddit.com/"
-        elif sort == "hot":
-            url = "https://www.reddit.com/hot/"
-        elif sort == "new":
-            url = "https://www.reddit.com/new/"
-        elif sort == "top":
-            url = f"https://www.reddit.com/top/?t={time_filter}"
-        else:
-            url = "https://www.reddit.com/"
+            if sort == "best":
+                url = "https://www.reddit.com/"
+            elif sort == "hot":
+                url = "https://www.reddit.com/hot/"
+            elif sort == "new":
+                url = "https://www.reddit.com/new/"
+            elif sort == "top":
+                url = f"https://www.reddit.com/top/?t={time_filter}"
+            else:
+                url = "https://www.reddit.com/"
 
-        return self._fetch_from_page(page, url, limit)
+            return self._fetch_from_page(page, url, limit)
+        finally:
+            self.close()
 
     def fetch_subreddits(
         self,
@@ -98,15 +105,19 @@ class RedditEdgeFetcher:
         headless: bool = True,
     ) -> List[dict]:
         self._launch(headless=headless)
-        results = []
-        per_sub = max(1, limit // max(len(subs), 1))
-        for sub in subs:
-            page = self._get_page()
-            url = f"https://www.reddit.com/r/{sub}/{sort}/"
-            if sort in ("top", "controversial"):
-                url = f"https://www.reddit.com/r/{sub}/{sort}/?t={time_filter}"
-            results.extend(self._fetch_from_page(page, url, per_sub))
-        return results
+        try:
+            results = []
+            per_sub = max(1, limit // max(len(subs), 1))
+            for sub in subs:
+                page = self._get_page()
+                encoded_sub = quote_plus(sub)
+                url = f"https://www.reddit.com/r/{encoded_sub}/{sort}/"
+                if sort in ("top", "controversial"):
+                    url = f"https://www.reddit.com/r/{encoded_sub}/{sort}/?t={time_filter}"
+                results.extend(self._fetch_from_page(page, url, per_sub))
+            return results
+        finally:
+            self.close()
 
     def search_reddit(
         self,
@@ -117,9 +128,13 @@ class RedditEdgeFetcher:
         headless: bool = True,
     ) -> List[dict]:
         self._launch(headless=headless)
-        page = self._get_page()
-        url = f"https://www.reddit.com/search/?q={query}&sort={sort}&t={time_filter}"
-        return self._fetch_from_page(page, url, limit)
+        try:
+            page = self._get_page()
+            encoded_query = quote_plus(query)
+            url = f"https://www.reddit.com/search/?q={encoded_query}&sort={sort}&t={time_filter}"
+            return self._fetch_from_page(page, url, limit)
+        finally:
+            self.close()
 
     def _fetch_from_page(self, page, url: str, limit: int) -> List[dict]:
         print(f"🌐 打开 {url}")
@@ -139,7 +154,6 @@ class RedditEdgeFetcher:
             if post.get("title"):
                 posts.append(post)
 
-        self.close()
         return posts
 
     def _parse_post(self, article) -> dict:
@@ -166,7 +180,7 @@ class RedditEdgeFetcher:
         score = 0
         try:
             score_text = article.locator("faceplate-number").first.inner_text(timeout=2000).strip()
-            score = int(score_text.replace(",", "").replace("k", "000")) if score_text else 0
+            score = self._parse_number(score_text) if score_text else 0
         except Exception:
             pass
 
@@ -249,3 +263,6 @@ class RedditEdgeFetcher:
         if self._playwright:
             self._playwright.stop()
             self._playwright = None
+        if self._profile_dir:
+            shutil.rmtree(self._profile_dir, ignore_errors=True)
+            self._profile_dir = None
