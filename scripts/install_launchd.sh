@@ -6,9 +6,23 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 PLIST_NAME="com.user.reddit-obsidian-inbox.plist"
 PLIST_PATH="$HOME/Library/LaunchAgents/$PLIST_NAME"
 
-if [ $# -ge 1 ]; then
-    SCHEDULE_TIME="$1"
-else
+DRY_RUN=false
+SCHEDULE_TIME=""
+
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run)
+            DRY_RUN=true
+            ;;
+        *)
+            if [ -z "$SCHEDULE_TIME" ]; then
+                SCHEDULE_TIME="$arg"
+            fi
+            ;;
+    esac
+done
+
+if [ -z "$SCHEDULE_TIME" ]; then
     SCHEDULE_TIME=$("$PROJECT_DIR/.venv/bin/python" -c "import yaml; print(yaml.safe_load(open('$PROJECT_DIR/config.yaml')).get('schedule', {}).get('time', '09:00'))" 2>/dev/null || echo '09:00')
 fi
 
@@ -54,8 +68,11 @@ cat > "$PLIST_PATH" <<EOF
 </plist>
 EOF
 
-launchctl unload "$PLIST_PATH" 2>/dev/null || true
-launchctl load -w "$PLIST_PATH"
-
-echo "✅ 定时任务已安装：$PLIST_PATH"
+if [ "$DRY_RUN" = true ]; then
+    echo "🔍 干运行模式：已生成 plist，但未加载定时任务"
+else
+    launchctl unload "$PLIST_PATH" 2>/dev/null || true
+    launchctl load -w "$PLIST_PATH"
+    echo "✅ 定时任务已安装：$PLIST_PATH"
+fi
 echo "   运行时间：每天 $SCHEDULE_TIME"
