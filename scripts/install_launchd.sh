@@ -6,10 +6,26 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 PLIST_NAME="com.user.reddit-obsidian-inbox.plist"
 PLIST_PATH="$HOME/Library/LaunchAgents/$PLIST_NAME"
 
-# 默认 09:00，可从 config.yaml 读取
-SCHEDULE_TIME="${1:-09:00}"
-HOUR="${SCHEDULE_TIME%%:*}"
-MIN="${SCHEDULE_TIME##*:}"
+if [ $# -ge 1 ]; then
+    SCHEDULE_TIME="$1"
+else
+    SCHEDULE_TIME=$(.venv/bin/python -c "import yaml; print(yaml.safe_load(open('config.yaml')).get('schedule', {}).get('time', '09:00'))" 2>/dev/null || echo '09:00')
+fi
+
+if [[ ! "$SCHEDULE_TIME" =~ ^([0-9]{2}):([0-9]{2})$ ]]; then
+    echo "Error: invalid schedule time '$SCHEDULE_TIME'. Expected HH:MM (24-hour format)." >&2
+    exit 1
+fi
+
+HOUR="${BASH_REMATCH[1]}"
+MIN="${BASH_REMATCH[2]}"
+
+if [ "$HOUR" -gt 23 ] || [ "$MIN" -gt 59 ]; then
+    echo "Error: invalid schedule time '$SCHEDULE_TIME'. Hour must be 00-23 and minute must be 00-59." >&2
+    exit 1
+fi
+
+mkdir -p "$PROJECT_DIR/logs"
 
 cat > "$PLIST_PATH" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -37,8 +53,6 @@ cat > "$PLIST_PATH" <<EOF
 </dict>
 </plist>
 EOF
-
-mkdir -p "$PROJECT_DIR/logs"
 
 launchctl unload "$PLIST_PATH" 2>/dev/null || true
 launchctl load -w "$PLIST_PATH"
