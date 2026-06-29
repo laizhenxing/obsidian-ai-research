@@ -253,6 +253,8 @@ class RedditEdgeFetcher:
         text = text.replace(",", "")
         if "k" in text:
             return int(float(text.replace("k", "")) * 1000)
+        if "m" in text:
+            return int(float(text.replace("m", "")) * 1000000)
         if text.isdigit():
             return int(text)
         return 0

@@ -60,8 +60,16 @@ def main():
     )
 
     limit = config.get("inbox_post_limit") or config.get("post_limit", 20)
-    sort = config.get("inbox_sort") or config.get("sort", "best")
     time_filter = config.get("inbox_time_filter") or config.get("time_filter", "day")
+
+    if source == "home":
+        sort = "best"
+    elif source == "subreddits":
+        sort = config.get("inbox_sort") or config.get("sort", "hot")
+    elif source == "search":
+        sort = config.get("inbox_search_sort", "relevance")
+    else:
+        sort = "best"
 
     posts = []
     last_error = None
@@ -90,8 +98,9 @@ def main():
                     )
                 else:
                     posts = []
+                last_error = None
                 break
-            except (PlaywrightTimeoutError, ConnectionError, OSError) as e:
+            except (PlaywrightTimeoutError, ConnectionError) as e:
                 last_error = e
                 print(f"⚠️ 抓取失败（第 {attempt + 1} 次）：{e}", file=sys.stderr)
                 if attempt == 0:

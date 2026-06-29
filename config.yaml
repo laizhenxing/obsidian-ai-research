@@ -44,7 +44,8 @@ source: "home"
 
 # Inbox 专用抓取参数（未设置时回退到上方 post_limit/sort/time_filter）
 inbox_post_limit: 20
-inbox_sort: "best"
+inbox_sort: "hot"
+inbox_search_sort: "relevance"
 inbox_time_filter: "day"
 
 # 搜索关键词（source=search 时生效）
