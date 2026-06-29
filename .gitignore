@@ -7,3 +7,6 @@ vault/Research/*.md
 !vault/Research/.gitkeep
 vault/Inbox/*.md
 !vault/Inbox/.gitkeep
+data/*.json
+!data/.gitkeep
+reddit_state.json
